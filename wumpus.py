@@ -1,41 +1,111 @@
 
 from collections import deque
 
-def wumpus(grid):
-    n = len(grid)
-    q = deque([((0, 0), [(0, 0)])])
-    visited = {(0, 0)}
+grid = [
+    ['S', '.', '.', '.'],
+    ['.', '.', 'W', '.'],
+    ['P', '.', 'P', '.'],
+    ['.', '.', 'G', 'P']
+]
+
+n = 4
+
+start = (0, 0)
+
+
+# finding adjacent cells
+def get_neighbors(pos):
+
+    r, c = pos
+
+    moves = [(-1,0), (1,0), (0,-1), (0,1)]
+
+    neighbors = []
+
+    for dr, dc in moves:
+
+        nr = r + dr
+        nc = c + dc
+
+        if 0 <= nr < n and 0 <= nc < n:
+            neighbors.append((nr, nc))
+
+    return neighbors
+
+
+# checking percepts
+def get_percepts(pos):
+
+    breeze = False
+    stench = False
+
+    for r, c in get_neighbors(pos):
+
+        if grid[r][c] == 'P':
+            breeze = True
+
+        if grid[r][c] == 'W':
+            stench = True
+
+    glitter = (grid[pos[0]][pos[1]] == 'G')
+
+    return breeze, stench, glitter
+
+
+# finding gold
+def solve():
+
+    q = deque()
+    q.append((start, [start]))
+
+    visited = set()
+    visited.add(start)
 
     while q:
-        (x, y), path = q.popleft()
 
-        if grid[x][y] == 'G':
-            print("Agent Path:", path)
-            print("Result: Win")
-            return
+        pos, path = q.popleft()
 
-        for dx, dy in [(0,1), (1,0), (0,-1), (-1,0)]:
-            nx, ny = x + dx, y + dy
+        print("Agent at:", pos)
 
-            if 0 <= nx < n and 0 <= ny < n:
-                if (nx, ny) not in visited and grid[nx][ny] not in ['W', 'P']:
-                    visited.add((nx, ny))
-                    q.append(((nx, ny), path + [(nx, ny)]))
+        breeze, stench, glitter = get_percepts(pos)
 
-    print("Agent Path: No safe path")
-    print("Result: Lose")
+        print("Breeze:", breeze)
+        print("Stench:", stench)
+        print("Glitter:", glitter)
+
+        if glitter:
+            return path
+
+        # inference: no breeze and no stench means safe neighbors
+        if not breeze and not stench:
+
+            for cell in get_neighbors(pos):
+
+                r, c = cell
+
+                if cell not in visited and grid[r][c] == '.' or cell not in visited and grid[r][c] == 'G':
+
+                    visited.add(cell)
+                    q.append((cell, path + [cell]))
+
+        else:
+            print("Cannot infer neighboring cells as safe")
+
+        print()
+
+    return None
 
 
-def main():
-    grid = [
-        ['S', '.', '.', '.'],
-        ['.', '.', 'W', '.'],
-        ['P', '.', 'P', '.'],
-        ['.', '.', 'G', 'P']
-    ]
+# main
+print("Wumpus World")
 
-    wumpus(grid)
+path = solve()
 
+if path:
 
-if __name__ == "__main__":
-    main()
+    print("\nGold found!")
+    print("Path:", path)
+    print("Total moves:", len(path) - 1)
+
+else:
+    print("\nGold not found")
